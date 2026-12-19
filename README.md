@@ -60,8 +60,11 @@ s3PAMs5-ResourceBooking/
 └── resourceBookingSystem-docs  -> Niniejsza dokumentacja projektowa i zarządcza
 ```
 
-- **Backend:** `https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-BE.git`
-- **Frontend:** `https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-FE.git`
+- **Backend:** [resourceBookingSystem-BE](https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-BE)
+- **Frontend:** [resourceBookingSystem-FE](https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-FE)
+- **Testy E2E:** [resourceBookingSystem-tests](https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-tests)
+- **Tablica Scrum (GitHub Projects):** [Resource Booking System — Project #3](https://github.com/orgs/s3PAMs5-ResourceBooking/projects/3/views/1)
+- **Tablica Event Storming (Miro):** [Resource Booking System — Miro Board](https://miro.com/app/board/uXjVEBVotyY=/?share_link_id=225558502612)
 - **Projekt UI Figma:** Dostępny poprzez odnośnik w repozytorium frontendowym
 
 ---
@@ -92,7 +95,7 @@ mindmap
 
 ## 5. Podsumowanie statusu projektu
 
-Projekt realizowany jest w zaplanowanym cyklu 5 sprintów (od października 2026 r. do stycznia 2027 r., aktualnie w fazie domykającej — Sprint 5). Pomimo reorganizacji składu zespołu na wczesnym etapie prac, zespół dokonał płynnej realokacji zadań, utrzymał harmonogram realizacji kluczowych założeń funkcjonalnych oraz przygotował dokumentację techniczną i wdrożeniową w formie publicznej strony statycznej.
+Projekt realizowany jest w zaplanowanym cyklu 5 sprintów (od października 2026 r. do stycznia 2027 r.). Według stanu na **19.12.2026 r.** (zgodnie z [GitHub Projects #3](https://github.com/orgs/s3PAMs5-ResourceBooking/projects/3/views/1)) ukończono **10 zadań (`68 SP` — kluczowy rdzeń backendowy, Keycloak, `EXCLUDE USING gist` i test współbieżności)**, **9 zadań (`55 SP`)** znajduje się aktywnie w realizacji (`In Progress`), a **7 zadań (`39 SP`)** oczekuje w kolejce `Todo` na końcową fazę integracji w Sprincie 5. Cała dokumentacja zarządcza i techniczna jest utrzymywana i publikowana automatycznie jako publiczna strona statyczna.
 
 ### Lokalne uruchomienie strony dokumentacji (Retype)
 ```bash

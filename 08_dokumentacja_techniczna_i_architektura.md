@@ -362,7 +362,7 @@ Aplikacja kliencka (`resourceBookingSystem-FE`) działa jako niezależna aplikac
   - Interaktywny kalendarz rezerwacji (widok dzienny, tygodniowy, miesięczny) oraz formularz rezerwacji pojedynczych i cyklicznych (z podglądem konfliktów `preview`).
   - Panel administratora: zarządzanie typami i zasobami, kolejka wniosków `PENDING`, wykresy statystyk/heatmapy oraz dziennik audytu.
 
-> **Makiety UI / Zrzuty aplikacji:** Projekt interfejsu powstał w **Figma** (odnośnik w repozytorium `resourceBookingSystem-FE`). Zrzuty ekranu kluczowych widoków można umieścić w katalogu `assets/ui/`.
+> **Makiety UI i kod aplikacji:** Projekt interfejsu powstał w **Figma**, a kod źródłowy aplikacji klienckiej dostępny jest w repozytorium [resourceBookingSystem-FE](https://github.com/s3PAMs5-ResourceBooking/resourceBookingSystem-FE).
 
 ---
 

@@ -13,7 +13,7 @@ order: 60
 ## 1. Metryka i Cel Sesji Warsztatowej
 
 - **Data przeprowadzenia warsztatu:** 7 października 2026 r. *(przed podjęciem decyzji architektonicznych ADR-001–ADR-008 i startem Sprintu 1)*
-- **Narzędzie:** Tablica wirtualna Miro — `[TODO: wstawić publiczny link view-only do tablicy Miro]`
+- **Narzędzie:** Tablica wirtualna Miro — [Otwórz tablicę Event Storming w Miro](https://miro.com/app/board/uXjVEBVotyY=/?share_link_id=225558502612)
 - **Moderator sesji (Facilitator):** Przemysław Kotwica (Analityk / QA Lead)
 - **Uczestnicy (Eksperci domenowi i techniczni):**
   - Artur Malinowski (Architekt / Lead Backend)
@@ -46,10 +46,11 @@ W trakcie sesji przyjęto oficjalny standard notacji Event Storming:
 
 ## 3. Oś Czasu Zdarzeń Domenowych i Tablica Event Storming (Big Picture & Process Level)
 
-### 3.1. Zrzut tablicy warsztatowej Miro
-> **Do uzupełnienia przed finalnym oddaniem:** Wyeksportuj tablicę z Miro (PNG/SVG w wysokiej rozdzielczości) do pliku `assets/event-storming/miro-board.png`, odkomentuj poniższą linię i wklej publiczny link view-only w sekcji 1.
->
-> `![Tablica Event Storming w Miro](./assets/event-storming/miro-board.png)`
+### 3.1. Interaktywna Tablica Warsztatowa Miro
+
+Tablica z przeprowadzonej sesji Event Stormingu dostępna jest bezpośrednio poniżej (można ją przybliżać i przesuwać) oraz pod bezpośrednim adresem: [Miro — Resource Booking System Event Storming](https://miro.com/app/board/uXjVEBVotyY=/?share_link_id=225558502612).
+
+<iframe width="100%" height="560" src="https://miro.com/app/live-embed/uXjVEBVotyY=/?embedMode=view_only_without_ui" frameBorder="0" scrolling="no" allow="fullscreen; clipboard-read; clipboard-write" allowFullScreen></iframe>
 
 ### 3.2. Model Procesowy w Notacji Karteczek (Kolory Event Storming)
 
