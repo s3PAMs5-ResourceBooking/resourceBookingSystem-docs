@@ -1,7 +1,6 @@
 input: .
 output: .retype
 url: https://s3pams5-resourcebooking.github.io/resourceBookingSystem-docs/
-locale: pl
 
 branding:
   title: Resource Booking System
