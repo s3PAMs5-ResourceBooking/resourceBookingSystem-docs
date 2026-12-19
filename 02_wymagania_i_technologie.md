@@ -1,3 +1,9 @@
+---
+label: 02. Wymagania i technologie
+icon: stack
+order: 80
+---
+
 # 02. Wymagania Systemowe i Dobór Technologii
 
 > **Wymaganie zaliczeniowe:** B — Przedstawienie założeń funkcjonalnych danego projektu oraz dobór technologii i narzędzi (krótki opis dlaczego wybór padł na tą technologię / to narzędzie), które pozwolą na zrealizowanie projektu (w formie dokumentu).
@@ -64,7 +70,7 @@ flowchart TB
     subgraph "Warstwa Prezentacji (Frontend)"
         FE_REACT["<b>React 18 + Vite</b><br/>Szybki bundler, SPA, wysoka wydajność"]
         FE_MUI["<b>Material-UI (MUI)</b><br/>Spójne komponenty, Design System"]
-        FE_QUERY["<b>TanStack Query & Axios</b><br/>Cashing, synchronizacja stanu serwera"]
+        FE_QUERY["<b>TanStack Query & Axios</b><br/>Caching, synchronizacja stanu serwera"]
         FE_CAL["<b>FullCalendar</b><br/>Wydajna siatka interaktywna kalendarza"]
         FE_OIDC["<b>react-oidc-context</b><br/>Autoryzacja PKCE z Keycloak"]
     end
@@ -98,9 +104,9 @@ flowchart TB
 
 ### 3.1. Backend i Silnik Aplikacji
 - **Java 21 (LTS):** Nowoczesne konstrukcje językowe (Pattern Matching, Records, Virtual Threads), silne typowanie i stabilność środowiska uruchomieniowego.
-- **Spring Boot 3.5+ (Spring Framework 7) & Modular Monolith:** Standard klasy enterprise; zastosowano architekturę modularnego monolitu łączącą prostotę operacyjną z czystym podziałem domenowym — szczegóły w [ADR-003](./adr/ADR-003-styl-architektoniczny-systemu.md).
+- **Spring Boot 3.5+ (Spring Framework 6.2, Hibernate 6.6) & Modular Monolith:** Standard klasy enterprise; zastosowano architekturę modularnego monolitu łączącą prostotę operacyjną z czystym podziałem domenowym — szczegóły w [ADR-003](./adr/ADR-003-styl-architektoniczny-systemu.md).
 - **Spring Security & OAuth2 Resource Server:** Bezstanowy backend autoryzujący żądania tokenami Bearer JWT z Keycloaka — szczegóły w [ADR-002](./adr/ADR-002-uwierzytelnianie-i-autoryzacja.md).
-- **Wzorzec Strategy dla reguł rezerwacji:** Enkapsulacja walidacji polityk (okna dostępności, czas trwania, wyprzedzenie) w niezależne komponenty — szczegóły w [ADR-005](./adr/ADR-005-obsluga-reguł-i-polityk-rezerwacji.md).
+- **Wzorzec Strategy dla reguł rezerwacji:** Enkapsulacja walidacji polityk (okna dostępności, czas trwania, wyprzedzenie) w niezależne komponenty — szczegóły w [ADR-005](./adr/ADR-005-obsluga-regul-i-polityk-rezerwacji.md).
 - **MapStruct & Lombok:** Beznarzutowe mapowanie encji JPA na DTO i redukcja boilerplate code.
 - **ical4j:** Parsowanie reguł cykliczności RFC 5545 (RRULE) oraz generowanie feedów iCalendar (`.ics`).
 
@@ -125,3 +131,10 @@ flowchart TB
 - **Testcontainers:** Testy integracyjne z rzeczywistymi instancjami PostgreSQL 16 i Keycloak w kontenerach Docker.
 - **Mailpit:** Lokalny serwer SMTP i web-klient do inspekcji powiadomień e-mail w środowisku deweloperskim.
 - **Allure Report & Postman:** Raportowanie wyników testów automatycznych oraz weryfikacja kontraktów REST API.
+
+### 3.6. Narzędzia Zarządcze, Współpracy i Dokumentacji
+- **GitHub Issues & GitHub Projects:** Scentralizowane zarządzanie backlogiem, kamieniami milowymi (Sprintami) i tablicą Kanban bezpośrednio obok kodu źródłowego, z automatycznym powiązaniem Pull Requestów z zadaniami (`Closes #nr`).
+- **Miro:** Wirtualna tablica warsztatowa do przeprowadzenia sesji Event Storming (kolorowe karteczki, równoległa edycja online w zespole).
+- **Figma:** Tworzenie interaktywnych makiet UI/UX i spójnego systemu wizualnego przed rozpoczęciem implementacji React SPA.
+- **Discord & Google Workspace:** Kanały tekstowe/głosowe do codziennej synchronizacji (Daily Scrum) oraz poczta uczelniana do oficjalnej komunikacji z prowadzącymi.
+- **Retype + GitHub Pages:** Statyczny generator stron dokumentacji natywnie wspierający Markdown, diagramy Mermaid oraz pełnotekstowe wyszukiwanie, publikowany automatycznie w chmurze przez GitHub Actions.

@@ -1,3 +1,8 @@
+---
+label: ADR-008 Migracje bazy (Flyway)
+order: 10
+---
+
 # ADR-008: Strategia wersjonowania i migracji schematu relacyjnej bazy danych
 
 - **Status:** Zaakceptowana (*Accepted*)

@@ -1,3 +1,9 @@
+---
+label: 04. Event Storming
+icon: workflow
+order: 60
+---
+
 # 04. Dokumentacja Sesji Event Storming
 
 > **Wymaganie zaliczeniowe:** C — Przeprowadzenie sesji event stormingu (z wykorzystaniem narzędzi Mural/Miro) oraz jej formalne udokumentowanie w postaci modelu procesów biznesowych i przepływu zdarzeń domenowych.
@@ -6,13 +12,14 @@
 
 ## 1. Metryka i Cel Sesji Warsztatowej
 
-- **Data przeprowadzenia warsztatu:** 19 października 2026 r.
-- **Narzędzie:** Tablica wirtualna Miro (`https://miro.com/`)
-- **Moderator sesji (Facilitator):** Przemysław Kotwica (PM / Analityk)
+- **Data przeprowadzenia warsztatu:** 7 października 2026 r. *(przed podjęciem decyzji architektonicznych ADR-001–ADR-008 i startem Sprintu 1)*
+- **Narzędzie:** Tablica wirtualna Miro — `[TODO: wstawić publiczny link view-only do tablicy Miro]`
+- **Moderator sesji (Facilitator):** Przemysław Kotwica (Analityk / QA Lead)
 - **Uczestnicy (Eksperci domenowi i techniczni):**
   - Artur Malinowski (Architekt / Lead Backend)
   - Agnieszka Piotrowska (Frontend / UI Designer)
-  - Przemysław Kotwica (Scrum Master / QA Lead)
+  - Przemysław Kotwica (QA Lead / Analityk)
+  - *(W warsztacie wstępnym brał również udział pierwotny PM zespołu przed reorganizacją w Sprincie 1)*
 - **Cel sesji:**
   1. Zidentyfikowanie wszystkich kluczowych zdarzeń zachodzących w cyklu życia systemu rezerwacji współdzielonych zasobów.
   2. Odkrycie i formalizacja reguł biznesowych, ograniczeń i polityk walidacji.
@@ -37,28 +44,74 @@ W trakcie sesji przyjęto oficjalny standard notacji Event Storming:
 
 ---
 
-## 3. Oś Czasu Zdarzeń Domenowych (Faza Big Picture)
+## 3. Oś Czasu Zdarzeń Domenowych i Tablica Event Storming (Big Picture & Process Level)
 
-W początkowej fazie warsztatu zmapowano chronologiczny ciąg zdarzeń zachodzących w systemie:
+### 3.1. Zrzut tablicy warsztatowej Miro
+> **Do uzupełnienia przed finalnym oddaniem:** Wyeksportuj tablicę z Miro (PNG/SVG w wysokiej rozdzielczości) do pliku `assets/event-storming/miro-board.png`, odkomentuj poniższą linię i wklej publiczny link view-only w sekcji 1.
+>
+> `![Tablica Event Storming w Miro](./assets/event-storming/miro-board.png)`
+
+### 3.2. Model Procesowy w Notacji Karteczek (Kolory Event Storming)
+
+Poniższy diagram odwzorowuje główny przepływ zdarzeń domenowych, komend, aktorów, agregatów, polityk, modeli odczytowych i punktów zapalnych (*Hot Spots*) z zachowaniem kolorystyki Event Stormingu:
 
 ```mermaid
 flowchart LR
-    E1([UżytkownikZarejestrowany]) --> E2([TypZasobuZdefiniowany])
-    E2 --> E3([ZasóbUtworzony])
-    E3 --> E4([WolneTerminyWyszukane])
-    E4 --> E5([RezerwacjaZażądana])
+    classDef event fill:#ff9800,stroke:#e65100,color:#000,font-weight:bold
+    classDef cmd fill:#42a5f5,stroke:#1565c0,color:#fff,font-weight:bold
+    classDef actor fill:#fff59d,stroke:#f9a825,color:#000
+    classDef agg fill:#fdd835,stroke:#f57f17,color:#000,font-weight:bold
+    classDef policy fill:#ce93d8,stroke:#6a1b9a,color:#000
+    classDef readmodel fill:#81c784,stroke:#2e7d32,color:#000
+    classDef hotspot fill:#ef5350,stroke:#b71c1c,color:#fff,font-weight:bold
+
+    A_USER["Aktor: Użytkownik"]:::actor --> RM_AVAIL["Widok: ListaWolnychZasobów"]:::readmodel
+    RM_AVAIL --> C_BOOK["Komenda: ZarezerwujZasób"]:::cmd
+    C_BOOK --> AGG_RES["Agregat: Rezerwacja"]:::agg
+    AGG_RES --> E_REQ["Zdarzenie: RezerwacjaZłożona"]:::event
+    HS1["Hot Spot HS-01: Wyścig 20 wątków"]:::hotspot -.-> AGG_RES
+
+    E_REQ --> P_APPROVAL["Polityka: Gdy requires_approval=true, przekaż do akceptacji"]:::policy
+    P_APPROVAL --> A_ADMIN["Aktor: Administrator"]:::actor
+    A_ADMIN --> C_DECIDE["Komenda: Zatwierdź / OdrzućWniosek"]:::cmd
+    C_DECIDE --> E_APPR["Zdarzenie: WniosekZatwierdzony"]:::event
+    C_DECIDE --> E_REJ["Zdarzenie: WniosekOdrzucony"]:::event
+
+    A_USER --> C_CANCEL["Komenda: AnulujRezerwację"]:::cmd
+    C_CANCEL --> AGG_RES
+    AGG_RES --> E_CANC["Zdarzenie: RezerwacjaAnulowana"]:::event
+    E_CANC --> E_SLOT["Zdarzenie: SlotZwolniony"]:::event
+    E_REJ --> E_SLOT
+
+    E_SLOT --> P_WAIT["Polityka: Powiadom pierwszego z kolejki (30 min)"]:::policy
+    P_WAIT --> AGG_WAIT["Agregat: WpisListyOczekujących"]:::agg
+    HS4["Hot Spot HS-04: Wyścig i deadlocki kolejki"]:::hotspot -.-> AGG_WAIT
+    AGG_WAIT --> E_NOTIF["Zdarzenie: OczekującyPowiadomiony"]:::event
+    E_NOTIF --> RM_CAL["Widok: SiatkaKalendarza i Powiadomienia"]:::readmodel
+```
+
+### 3.3. Chronologiczny Ciąg Zdarzeń (Big Picture)
+
+```mermaid
+flowchart LR
+    classDef event fill:#ff9800,stroke:#e65100,color:#000
+
+    E1([UżytkownikZarejestrowany]):::event --> E2([TypZasobuZdefiniowany]):::event
+    E2 --> E3([ZasóbUtworzony]):::event
+    E3 --> E4([WolneTerminyWyszukane]):::event
+    E4 --> E5([RezerwacjaZażądana]):::event
     E5 --> E6{Czy wymaga zgody?}
-    E6 -- Tak --> E7([RezerwacjaZłożonaJakoPending])
-    E7 --> E8([WniosekZatwierdzony])
-    E7 --> E9([WniosekOdrzucony])
-    E6 -- Nie --> E10([RezerwacjaAutomatyczniePotwierdzona])
-    E8 --> E11([TerminZablokowanyWBazie])
+    E6 -- Tak --> E7([RezerwacjaZłożonaJakoPending]):::event
+    E7 --> E8([WniosekZatwierdzony]):::event
+    E7 --> E9([WniosekOdrzucony]):::event
+    E6 -- Nie --> E10([RezerwacjaAutomatyczniePotwierdzona]):::event
+    E8 --> E11([TerminZablokowanyWBazie]):::event
     E10 --> E11
-    E11 --> E12([RezerwacjaZrealizowana])
-    E11 --> E13([RezerwacjaAnulowana])
-    E13 --> E14([SlotZwolniony])
-    E14 --> E15([OczekującyPowiadomiony])
-    E15 --> E16([WpisKolejkiZrealizowanyLubWygasły])
+    E11 --> E12([RezerwacjaZrealizowana]):::event
+    E11 --> E13([RezerwacjaAnulowana]):::event
+    E13 --> E14([SlotZwolniony]):::event
+    E14 --> E15([OczekującyPowiadomiony]):::event
+    E15 --> E16([WpisKolejkiZrealizowanyLubWygasły]):::event
 ```
 
 ---

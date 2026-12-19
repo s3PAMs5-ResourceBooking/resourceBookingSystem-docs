@@ -1,3 +1,8 @@
+---
+label: ADR-006 Kolejka oczekujących (Waitlist)
+order: 30
+---
+
 # ADR-006: Mechanizm obsługi kolejki oczekujących (Waitlist) i asynchronicznych powiadomień
 
 - **Status:** Zaakceptowana (*Accepted*)

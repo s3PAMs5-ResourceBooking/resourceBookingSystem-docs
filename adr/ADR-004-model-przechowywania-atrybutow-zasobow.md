@@ -1,3 +1,8 @@
+---
+label: ADR-004 Dynamiczne atrybuty (JSONB)
+order: 50
+---
+
 # ADR-004: Model przechowywania i walidacji dynamicznych atrybutów zasobów
 
 - **Status:** Zaakceptowana (*Accepted*)

@@ -1,6 +1,12 @@
+---
+label: 08. Architektura i dokumentacja techniczna
+icon: cpu
+order: 20
+---
+
 # 08. Dokumentacja Techniczna i Architektura Systemu
 
-> **Wymaganie zaliczeniowe:** G — Stworzenie dokumentacji technicznej projektu: opis, założenia, diagramy architektoniczne, model bazy danych, sprawy techniczne oraz szczegółowy opis funkcjonowania aplikacji.
+> **Wymaganie zaliczeniowe:** G — Stworzenie dokumentacji technicznej projektu: opis, założenia, diagramy architektoniczne, model bazy danych, sprawy techniczne oraz szczegółowy opis funkcjonowania aplikacji. Zawiera również odniesienie do Rejestru Decyzji Architektonicznych (ADR).
 
 ---
 
@@ -12,16 +18,16 @@ Architekturę systemu zaprojektowano zgodnie ze standardem modelowania **C4 (Con
 
 ```mermaid
 flowchart TB
-    subgraph Aktorzy
+    subgraph "Aktorzy"
         USER["<b>Użytkownik (Pracownik/Student)</b><br/>Rezerwuje sale, pojazdy, sprzęt; przegląda kalendarz"]
         ADMIN["<b>Administrator Zasobów</b><br/>Zarządza katalogiem, zatwierdza wnioski, analizuje statystyki"]
     end
 
-    subgraph System
+    subgraph "System"
         RBS["<b>Resource Booking System</b><br/>System rezerwacji współdzielonych zasobów i pomieszczeń"]
     end
 
-    subgraph Systemy Zewnętrzne
+    subgraph "Systemy Zewnętrzne"
         GOOGLE["<b>Google OAuth 2.0</b><br/>Logowanie społecznościowe"]
         GITHUB["<b>GitHub OAuth 2.0</b><br/>Logowanie deweloperskie"]
         EXT_CAL["<b>Klient iCalendar</b><br/>Google Calendar, Apple iCal, Outlook"]
@@ -115,132 +121,137 @@ flowchart TD
 
 ## 2. Model Danych (PostgreSQL 16) — Diagram ERD
 
-Baza danych systemu składa się z **11 relacyjnych tabel** zarządzanych przez migracje Flyway (zob. [ADR-008](./adr/ADR-008-wersjonowanie-i-migracje-bazy-danych.md)). Cechy specyficzne dla danego typu zasobu przechowywane są w wydajnym formacie binarnym `JSONB` w modelu hybrydowym (zob. [ADR-004](./adr/ADR-004-model-przechowywania-atrybutow-zasobow.md)).
+Baza danych `reservations` składa się z **11 relacyjnych tabel** z kluczami głównymi typu **`UUID`** zarządzanych przez migracje Flyway (zob. [ADR-008](./adr/ADR-008-wersjonowanie-i-migracje-bazy-danych.md)). Cechy specyficzne dla danego typu zasobu przechowywane są w formacie `JSONB` z indeksem GIN (zob. [ADR-004](./adr/ADR-004-model-przechowywania-atrybutow-zasobow.md)).
 
 ```mermaid
 erDiagram
     app_user ||--o{ reservation : "posiada"
+    app_user ||--o{ reservation : "decyduje (decided_by)"
     app_user ||--o{ waitlist_entry : "oczekuje"
     app_user ||--o{ notification : "otrzymuje"
     app_user ||--o{ reservation_series : "tworzy"
-    
+
     resource_type ||--o{ resource : "klasyfikuje"
-    
+
     resource ||--o{ resource_photo : "posiada galerie"
     resource ||--o{ availability_window : "okresla dostepnosc"
     resource ||--o{ resource_allowed_group : "ogranicza dostep"
     resource ||--o{ reservation : "jest rezerwowany"
     resource ||--o{ reservation_series : "jest powtarzany"
     resource ||--o{ waitlist_entry : "kolejkuje"
-    
+
     reservation_series ||--o{ reservation : "generuje instancje"
 
     app_user {
-        bigint id PK
+        uuid id PK
         varchar keycloak_id UK "Claim sub z JWT"
         varchar email
         varchar first_name
         varchar last_name
         boolean blocked
         varchar ical_token UK
-        timestamp created_at
+        timestamptz created_at
     }
 
     resource_type {
-        bigint id PK
+        uuid id PK
         varchar code UK "np. ROOM, CAR, LAPTOP"
         varchar name
         text description
         jsonb attribute_schema "Schemat pol dynamicznych"
-        timestamp created_at
+        timestamptz created_at
     }
 
     resource {
-        bigint id PK
-        bigint type_id FK
+        uuid id PK
+        uuid type_id FK
         varchar name
         text description
         varchar location
-        jsonb attributes "Wartosci cech dynamicznych"
+        varchar timezone "Domyslnie Europe/Warsaw"
+        boolean active
         boolean requires_approval
         integer max_duration_min
         integer min_advance_min
-        boolean is_active
-        integer version "Optimistic Locking"
-        timestamp created_at
+        jsonb attributes "Wartosci cech dynamicznych (GIN)"
+        bigint version "Optimistic Locking"
+        timestamptz created_at
+        timestamptz updated_at
     }
 
     resource_photo {
-        bigint id PK
-        bigint resource_id FK
+        uuid id PK
+        uuid resource_id FK
         varchar storage_path
         varchar content_type
         integer sort_order
     }
 
     availability_window {
-        bigint id PK
-        bigint resource_id FK
+        uuid id PK
+        uuid resource_id FK
         smallint day_of_week "1=Pon, 7=Niedz"
         time start_time
         time end_time
     }
 
     resource_allowed_group {
-        bigint id PK
-        bigint resource_id FK
+        uuid id PK
+        uuid resource_id FK
         varchar group_path "np. /kadra, /studenci"
     }
 
     reservation_series {
-        bigint id PK
-        bigint user_id FK
-        bigint resource_id FK
+        uuid id PK
+        uuid user_id FK
+        uuid resource_id FK
         text rrule "Standard RFC 5545"
         timestamptz first_start_at
         integer duration_min
-        timestamp created_at
+        timestamptz created_at
     }
 
     reservation {
-        bigint id PK
-        bigint resource_id FK
-        bigint user_id FK
-        bigint series_id FK "Nullable"
+        uuid id PK
+        uuid resource_id FK
+        uuid user_id FK
+        uuid series_id FK "Nullable"
         timestamptz start_at
         timestamptz end_at
         varchar title
         varchar status "PENDING, APPROVED, REJECTED, CANCELLED"
-        integer version "Optimistic Locking"
-        timestamp created_at
-        timestamp decided_at
-        timestamp cancelled_at
+        uuid decided_by FK "Nullable"
+        timestamptz decided_at
+        text decision_comment
+        timestamptz cancelled_at
+        bigint version "Optimistic Locking"
+        timestamptz created_at
     }
 
     waitlist_entry {
-        bigint id PK
-        bigint resource_id FK
-        bigint user_id FK
+        uuid id PK
+        uuid resource_id FK
+        uuid user_id FK
         timestamptz start_at
         timestamptz end_at
         varchar status "WAITING, NOTIFIED, FULFILLED, EXPIRED, CANCELLED"
-        timestamp notified_at
-        timestamp created_at
+        timestamptz notified_at
+        timestamptz created_at
     }
 
     notification {
-        bigint id PK
-        bigint user_id FK
+        uuid id PK
+        uuid user_id FK
         varchar type "EMAIL, IN_APP"
         varchar title
         text body
-        timestamp read_at
-        timestamp created_at
+        timestamptz read_at
+        timestamptz created_at
     }
 
     audit_log {
-        bigint id PK
-        timestamp occurred_at
+        uuid id PK
+        timestamptz occurred_at
         varchar actor_id "ID uzytkownika lub SYSTEM"
         varchar action "RESERVATION_CREATED itp."
         varchar entity_type
@@ -254,18 +265,18 @@ erDiagram
 ## 3. Szczegółowe Mechanizmy Integralności i Współbieżności
 
 ### 3.1. Więzy Wykluczenia PostgreSQL (Exclusion Constraint)
-Kluczowy mechanizm eliminacji overbookingu w systemie, szczegółowo opisany w dokumencie architektonicznym [ADR-001](./adr/ADR-001-zapobieganie-konfliktom-rezerwacji.md). Więzy definiowane są bezpośrednio w migracji Flyway:
+Kluczowy mechanizm eliminacji overbookingu w systemie, szczegółowo opisany w [ADR-001](./adr/ADR-001-zapobieganie-konfliktom-rezerwacji.md). Więzy definiowane są bezpośrednio w migracji Flyway:
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 ALTER TABLE reservation ADD CONSTRAINT reservation_no_overlap
 EXCLUDE USING gist (
     resource_id WITH =,
-    tstzrange(start_at, end_at) WITH &&
+    tstzrange(start_at, end_at, '[)') WITH &&
 )
 WHERE (status IN ('PENDING', 'APPROVED'));
 ```
-- **Zasada działania:** Silnik PostgreSQL traktuje przedział czasowy `(start_at, end_at)` jako typ zakresowy `tstzrange`. Operator `&&` weryfikuje kolizję nakładania się przedziałów, a operator `=` sprawdza tożsamość zasobu.
+- **Zasada działania:** Silnik PostgreSQL traktuje przedział czasowy `[start_at, end_at)` jako typ zakresowy `tstzrange` z granicą półotwartą `'[)'` — dzięki temu sąsiadujące rezerwacje (np. `10:00–11:00` i `11:00–12:00`) **nie kolidują** ze sobą.
 - Warunek `WHERE (status IN ('PENDING', 'APPROVED'))` gwarantuje, że rezerwacje anulowane (`CANCELLED`) lub odrzucone (`REJECTED`) natychmiast zwalniają slot.
 - Rezerwacja w stanie `PENDING` (oczekująca na akceptację administratora) **również blokuje termin**, wykluczając złożenie kolidującego wniosku.
 
@@ -283,32 +294,97 @@ LIMIT 1;
 Klauzula `FOR UPDATE SKIP LOCKED` pomija wiersze blokowane przez inne wątki, gwarantując atomowość przydzielenia 30-minutowego okna wyłączności jednemu użytkownikowi.
 
 ### 3.3. Blokady Optymistyczne (`@Version`)
-Pola `version` w tabelach `resource` i `reservation` zabezpieczają przed równoległą edycją i sprzecznymi decyzjami administratorów (np. jednoczesne zatwierdzenie i odrzucenie). Kolizja wersji rzuca wyjątek `OptimisticLockException` tłumaczony na kod HTTP `409 Conflict`.
+Pola `version` w tabelach `resource` i `reservation` zabezpieczają przed równoległą edycją i sprzecznymi decyzjami administratorów (np. jednoczesne zatwierdzenie i odrzucenie lub anulowanie przez użytkownika w trakcie akceptacji). Kolizja wersji rzuca wyjątek `OptimisticLockException` tłumaczony na kod HTTP `409 Conflict` (`code: STALE_STATE`).
 
 ---
 
-## 4. Wykaz Głównych Endpointów REST API
+## 4. Specyfikacja Głównych Endpointów REST API
 
-Wszystkie endpointy udostępniane są pod prefiksem `/api` i zwracają odpowiedzi w formacie JSON ze znacznikami czasu w ISO 8601 UTC.
+Wszystkie endpointy aplikacyjne udostępniane są pod prefiksem `/api`, komunikują się w formacie JSON ze znacznikami czasu w ISO 8601 (UTC / z offsetem) i zwracają błędy w formacie **RFC 9457 (`ProblemDetail`)** z polem `code`.
 
-| Metoda HTTP | Ścieżka URL | Wymagana Rola | Opis Funkcjonalny |
-| :---: | :--- | :---: | :--- |
-| `GET` | `/api/me` | `USER` | Zwraca profil zalogowanego użytkownika (claimy JWT, role, grupy). |
-| `GET` | `/api/resource-types` | Publiczny | Lista dostępnych typów zasobów wraz z ich schematem pól dynamicznych. |
-| `GET` | `/api/resources` | Publiczny | Lista zasobów z filtrami (`typeId`, `location`, `q`, `attr.*`) i stronicowaniem. |
-| `GET` | `/api/resources/{id}` | Publiczny | Szczegóły wybranego zasobu, okna godzinowe, polityki i galeria zdjęć. |
-| `GET` | `/api/resources/{id}/occupancy` | `USER` | Zanonimizowany harmonogram zajętości zasobu (bloki czasowe) dla kalendarza. |
-| `GET` | `/api/resources/available` | `USER` | Wyszukiwanie wolnych zasobów w zadanym oknie `from` - `to` z filtrami cech. |
-| `POST` | `/api/reservations` | `USER` | Złożenie rezerwacji (tworzy wpis `APPROVED` lub `PENDING`). |
-| `GET` | `/api/reservations/me` | `USER` | Pobranie rezerwacji zalogowanego użytkownika (dla widoku FullCalendar). |
-| `DELETE` | `/api/reservations/{id}` | `USER` / `ADMIN` | Anulowanie rezerwacji (wyzwala zwolnienie slotu i powiadomienie z listy waitlist). |
-| `POST` | `/api/reservations/series/preview` | `USER` | Podgląd terminów i potencjalnych konfliktów dla reguły RRULE. |
-| `POST` | `/api/reservations/series` | `USER` | Atomowe utworzenie rezerwacji cyklicznej dla wszystkich wystąpień. |
-| `POST` | `/api/waitlist` | `USER` | Zapisanie się na listę oczekujących na zajęty termin. |
-| `GET` | `/api/notifications/me` | `USER` | Pobranie powiadomień in-app (z filtrem `unread=true`). |
-| `GET` | `/api/calendar/{icalToken}.ics` | Publiczny/Token | Subskrypcja prywatnego kalendarza w formacie iCalendar (RFC 5545). |
-| `POST` | `/api/admin/reservations/{id}/approve` | `ADMIN` | Zatwierdzenie rezerwacji w stanie `PENDING`. |
-| `POST` | `/api/admin/reservations/{id}/reject` | `ADMIN` | Odrzucenie rezerwacji w stanie `PENDING` z podaniem powodu. |
-| `GET` | `/api/admin/stats/utilization` | `ADMIN` | Wskaźnik wykorzystania zasobów (godziny zarezerwowane / godziny w oknach). |
-| `GET` | `/api/admin/stats/heatmap` | `ADMIN` | Macierz obłożenia: dzień tygodnia x godzina. |
-| `GET` | `/api/admin/audit-logs` | `ADMIN` | Rejestr zdarzeń biznesowych zarejestrowanych przez aspekt `@Audited`. |
+Domyślna polityka `SecurityFilterChain`: `/api/admin/**` wymaga roli `ROLE_ADMIN`, pozostałe `/api/**` wymagają ważnego tokenu JWT (rola `ROLE_USER`), natomiast publicznie dostępne są `/swagger-ui/**`, `/v3/api-docs/**`, `/actuator/health` oraz `/api/calendar/{icalToken}.ics` (chroniony losowym tokenem).
+
+### 4.1. Endpointy Użytkownika (`USER`)
+
+| Metoda HTTP | Ścieżka URL | Opis Funkcjonalny |
+| :---: | :--- | :--- |
+| `GET` | `/api/me` | Zwraca profil zalogowanego użytkownika (claimy JWT, role, grupy). |
+| `GET` | `/api/resource-types` | Lista dostępnych typów zasobów wraz ze schematem pól dynamicznych. |
+| `GET` | `/api/resources` | Lista zasobów z filtrami (`typeId`, `location`, `q`, `attr.*`) i paginacją. |
+| `GET` | `/api/resources/{id}` | Szczegóły wybranego zasobu, okna godzinowe, polityki i galeria zdjęć. |
+| `GET` | `/api/resources/{id}/photos/{photoId}` | Pobranie pliku zdjęcia zasobu. |
+| `GET` | `/api/resources/{id}/occupancy` | Zanonimizowany harmonogram zajętości zasobu (bloki czasowe) dla kalendarza. |
+| `GET` | `/api/resources/available` | Wyszukiwanie wolnych zasobów w oknie `from`–`to` z filtrami cech JSONB. |
+| `POST` | `/api/reservations` | Złożenie rezerwacji (tworzy wpis `APPROVED` lub `PENDING`). |
+| `GET` | `/api/reservations/me` | Pobranie rezerwacji zalogowanego użytkownika (dla widoku FullCalendar). |
+| `GET` | `/api/reservations/{id}` | Szczegóły rezerwacji (właściciel lub administrator). |
+| `DELETE` | `/api/reservations/{id}` | Anulowanie rezerwacji (wyzwala `SlotReleasedEvent` i kolejkę waitlist). |
+| `POST` | `/api/reservations/series/preview` | Podgląd terminów i potencjalnych konfliktów dla reguły RRULE. |
+| `POST` | `/api/reservations/series` | Atomowe utworzenie rezerwacji cyklicznej dla wszystkich wystąpień. |
+| `DELETE` | `/api/reservations/series/{id}?from=` | Anulowanie serii rezerwacji od wskazanej daty. |
+| `POST` / `GET` / `DELETE` | `/api/waitlist` (`/me`, `/{id}`) | Zapis na listę oczekujących, podgląd pozycji w kolejce i wypisanie się. |
+| `GET` / `POST` | `/api/notifications/me` (`/{id}/read`) | Pobranie powiadomień in-app (`unread=true`) i oznaczanie jako przeczytane. |
+| `GET` | `/api/reservations/me/export.ics` | Jednorazowy eksport rezerwacji użytkownika do pliku iCalendar. |
+| `GET` | `/api/calendar/{icalToken}.ics` | Stały link subskrypcji kalendarza iCalendar (bez JWT, autoryzowany tokenem). |
+
+### 4.2. Endpointy Administracyjne (`ADMIN`)
+
+| Metoda HTTP | Ścieżka URL | Opis Funkcjonalny |
+| :---: | :--- | :--- |
+| `POST` / `PUT` / `DELETE` | `/api/admin/resource-types[/{id}]` | Zarządzanie typami zasobów i schematem atrybutów JSONB. |
+| `POST` / `PUT` / `DELETE` | `/api/admin/resources[/{id}]` | Tworzenie, edycja i dezaktywacja zasobów. |
+| `PUT` | `/api/admin/resources/{id}/policy` | Konfiguracja polityk (`max_duration_min`, `min_advance_min`, `requires_approval`). |
+| `PUT` | `/api/admin/resources/{id}/availability` | Definicja okien dostępności (dni tygodnia i przedziały godzinowe). |
+| `PUT` | `/api/admin/resources/{id}/groups` | Przypisanie grup Keycloak uprawnionych do rezerwacji zasobu. |
+| `POST` / `DELETE` | `/api/admin/resources/{id}/photos[/{photoId}]` | Upload (`multipart/form-data`, JPG/PNG do 5 MB) i usuwanie zdjęć zasobu. |
+| `GET` | `/api/admin/reservations` | Przegląd wszystkich rezerwacji (filtry: `status`, `resourceId`, `from`, `to`). |
+| `POST` | `/api/admin/reservations/{id}/approve` | Zatwierdzenie wniosku rezerwacji w stanie `PENDING`. |
+| `POST` | `/api/admin/reservations/{id}/reject` | Odrzucenie wniosku w stanie `PENDING` z uzasadnieniem. |
+| `GET` / `PATCH` | `/api/admin/users[/{id}]` | Lista użytkowników (Keycloak + lokalne) oraz blokowanie/odblokowanie kont. |
+| `PUT` / `DELETE` | `/api/admin/users/{id}/roles/ADMIN` | Nadanie lub odebranie roli `ADMIN` przez Keycloak Admin API. |
+| `GET` / `POST` / `PUT` | `/api/admin/groups` & `/users/{id}/groups/{groupId}` | Zarządzanie grupami użytkowników w Keycloak. |
+| `GET` | `/api/admin/stats/summary` | Zestawienie liczby rezerwacji, anulowań, odrzuceń i średniego czasu decyzji. |
+| `GET` | `/api/admin/stats/utilization` | Wskaźnik wykorzystania zasobów (godziny `APPROVED` / godziny w oknach × 100%). |
+| `GET` | `/api/admin/stats/heatmap` | Macierz obłożenia: dzień tygodnia (1–7) × godzina (0–23). |
+| `GET` | `/api/admin/audit-logs` | Rejestr zdarzeń biznesowych zapisanych przez aspekt `@Audited`. |
+| `GET` | `/api/admin/auth-events` | Zdarzenia logowania, rejestracji i błędnych prób pobrane z Keycloak. |
+
+---
+
+## 5. Architektura Aplikacji Frontendowej (React 18 SPA)
+
+Aplikacja kliencka (`resourceBookingSystem-FE`) działa jako niezależna aplikacja SPA komunikująca się z backendem wyłącznie poprzez REST API:
+
+- **Warstwa autoryzacji (`react-oidc-context`):** Obsługuje przepływ *Authorization Code Flow + PKCE* z serwerem Keycloak (`reservation-frontend`), automatycznie dołącza nagłówek `Authorization: Bearer <token>` przez interceptor Axios oraz wykonuje ciche odświeżanie tokenów.
+- **Warstwa danych (`TanStack Query`):** Zarządza cache'owaniem zapytań (`resources`, `reservations`, `notifications`), stanami ładowania/błędów oraz automatyczną inwalidacją cache po mutacjach (utworzenie/anulowanie rezerwacji).
+- **Warstwa prezentacji (`Material-UI` + `FullCalendar`):**
+  - Widok wyszukiwarki zasobów z dynamicznym generowaniem filtrów na podstawie `attribute_schema` (JSONB).
+  - Interaktywny kalendarz rezerwacji (widok dzienny, tygodniowy, miesięczny) oraz formularz rezerwacji pojedynczych i cyklicznych (z podglądem konfliktów `preview`).
+  - Panel administratora: zarządzanie typami i zasobami, kolejka wniosków `PENDING`, wykresy statystyk/heatmapy oraz dziennik audytu.
+
+> **Makiety UI / Zrzuty aplikacji:** Projekt interfejsu powstał w **Figma** (odnośnik w repozytorium `resourceBookingSystem-FE`). Zrzuty ekranu kluczowych widoków można umieścić w katalogu `assets/ui/`.
+
+---
+
+## 6. Strategia Zapewnienia Jakości i Piramida Testów
+
+System weryfikowany jest na czterech poziomach testów zintegrowanych w pipeline CI/CD (GitHub Actions):
+1. **Testy jednostkowe (`JUnit 5`, `AssertJ`, `Mockito`):** Weryfikacja każdej reguły `ReservationRule`, walidatora `AttributeValidator` oraz generowania serii RRULE (w tym dat zmiany czasu letni/zimowy).
+2. **Testy warstwy API (`MockMvc` + `Spring Security Test`):** Weryfikacja kodów HTTP (`200/201/400/401/403/409/422`), ról RBAC i struktury `ProblemDetail`.
+3. **Testy integracyjne i współbieżności (`Testcontainers` PostgreSQL & Keycloak + `GreenMail`):** Weryfikacja więzów `EXCLUDE USING gist` (test 20 równoległych wątków `ExecutorService` + `CountDownLatch`), zapytań wyszukiwarki JSONB, statystyk oraz wysyłki e-maili z listy oczekujących.
+4. **Testy End-to-End (`Playwright` + `Allure Report`, repozytorium `resourceBookingSystem-tests`):** Weryfikacja pełnych ścieżek użytkownika w przeglądarce wraz z przekierowaniem do Keycloak (zob. [ADR-007](./adr/ADR-007-strategia-i-narzedzie-testow-e2e.md)).
+
+---
+
+## 7. Powiązany Rejestr Decyzji Architektonicznych (ADR)
+
+Zgodnie z wymogiem zaliczeniowym (sekcja B i G), kluczowe decyzje architektoniczne stanowią integralną część niniejszej dokumentacji technicznej. Pełny opis procedury oraz indeks decyzji znajduje się w [03. Rejestr Decyzji Architektonicznych (ADR)](./03_rejestr_decyzji_architektonicznych_adr.md):
+
+- [ADR-001: Zapobieganie konfliktom i kolizjom rezerwacji współbieżnych](./adr/ADR-001-zapobieganie-konfliktom-rezerwacji.md)
+- [ADR-002: Strategia uwierzytelniania, autoryzacji i zarządzania tożsamością](./adr/ADR-002-uwierzytelnianie-i-autoryzacja.md)
+- [ADR-003: Dobór stylu architektonicznego systemu backendowego](./adr/ADR-003-styl-architektoniczny-systemu.md)
+- [ADR-004: Model przechowywania i walidacji dynamicznych atrybutów zasobów](./adr/ADR-004-model-przechowywania-atrybutow-zasobow.md)
+- [ADR-005: Architektura silnika reguł i polityk walidacji rezerwacji](./adr/ADR-005-obsluga-regul-i-polityk-rezerwacji.md)
+- [ADR-006: Mechanizm obsługi kolejki oczekujących (Waitlist) i powiadomień](./adr/ADR-006-mechanizm-kolejki-oczekujacych.md)
+- [ADR-007: Strategia i dobór narzędzia do automatycznych testów E2E](./adr/ADR-007-strategia-i-narzedzie-testow-e2e.md)
+- [ADR-008: Strategia wersjonowania i migracji schematu bazy danych](./adr/ADR-008-wersjonowanie-i-migracje-bazy-danych.md)

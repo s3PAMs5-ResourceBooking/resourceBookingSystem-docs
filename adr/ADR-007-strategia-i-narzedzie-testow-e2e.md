@@ -1,3 +1,8 @@
+---
+label: ADR-007 Testy E2E (Playwright)
+order: 20
+---
+
 # ADR-007: Strategia i dobór narzędzia do automatycznych testów End-to-End (E2E)
 
 - **Status:** Zaakceptowana (*Accepted*)

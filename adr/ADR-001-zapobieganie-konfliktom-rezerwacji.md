@@ -1,3 +1,8 @@
+---
+label: ADR-001 Konflikty rezerwacji
+order: 80
+---
+
 # ADR-001: Zapobieganie konfliktom i kolizjom rezerwacji współbieżnych
 
 - **Status:** Zaakceptowana (*Accepted*)
@@ -64,7 +69,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 ALTER TABLE reservation ADD CONSTRAINT reservation_no_overlap
 EXCLUDE USING gist (
     resource_id WITH =,
-    tstzrange(start_at, end_at) WITH &&
+    tstzrange(start_at, end_at, '[)') WITH &&
 )
 WHERE (status IN ('PENDING', 'APPROVED'));
 ```

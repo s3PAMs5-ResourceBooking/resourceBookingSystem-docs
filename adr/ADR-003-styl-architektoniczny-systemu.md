@@ -1,3 +1,8 @@
+---
+label: ADR-003 Styl architektoniczny
+order: 60
+---
+
 # ADR-003: Dobór stylu architektonicznego systemu backendowego
 
 - **Status:** Zaakceptowana (*Accepted*)

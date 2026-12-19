@@ -1,3 +1,8 @@
+---
+label: ADR-005 Silnik reguł i polityk
+order: 40
+---
+
 # ADR-005: Architektura silnika reguł i polityk walidacji rezerwacji
 
 - **Status:** Zaakceptowana (*Accepted*)

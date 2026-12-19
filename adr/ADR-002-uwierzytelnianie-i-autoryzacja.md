@@ -1,3 +1,8 @@
+---
+label: ADR-002 Uwierzytelnianie (Keycloak)
+order: 70
+---
+
 # ADR-002: Strategia uwierzytelniania, autoryzacji i zarządzania tożsamością
 
 - **Status:** Zaakceptowana (*Accepted*)

@@ -1,3 +1,9 @@
+---
+label: 01. Opis projektu i zespół
+icon: people
+order: 90
+---
+
 # 01. Opis Projektu, Organizacja i Zespół Projektowy
 
 > **Wymaganie zaliczeniowe:** A — Dostarczenie tematu oraz opisu projektu, przedstawienie grupy projektowej oraz ról jakie pełnią osoby w zespole (przydzielenie roli każdej osobie w zespole).
@@ -35,18 +41,29 @@ Projekt realizowany jest w metodyce **Scrum / Agile**. Zespół projektowy przej
 
 ```mermaid
 graph TD
-    subgraph "Struktura Zespołu Projektowego (Stan Aktualny)"
-        PM["<b>Przemysław Kotwica</b><br/>Project Manager (PM) / Scrum Master<br/>Lead QA Engineer & System Analyst"]
+    subgraph "Otoczenie Biznesowe / Interesariusze"
+        PO["<b>Product Owner (Rola Biznesowa)</b><br/>Prowadzący projekt powiązany<br/>(mgr inż. K. Rewak, mgr inż. K. Piech)<br/><i>Operacyjnie: P. Kotwica (Proxy PO)</i>"]
+    end
+
+    subgraph "Zespół Scrum (Stan Aktualny)"
+        PM["<b>Przemysław Kotwica</b><br/>Project Manager / Scrum Master<br/>Proxy Product Owner & Lead QA"]
         BE["<b>Artur Malinowski</b><br/>Lead Backend Developer<br/>System Architect & DevOps"]
         FE["<b>Agnieszka Piotrowska</b><br/>Frontend Developer / UI/UX<br/>Backend Support Developer"]
     end
+
+    PO -.->|Wymagania i odbiór inkrementów| PM
     PM <--> BE
     PM <--> FE
     BE <--> FE
 ```
 
+#### Podział ról w metodyce Scrum (zgodnie z Kartą Modułu)
+- **Product Owner (PO):** Rolę interesariusza biznesowego i właściciela wymagań pełnią prowadzący projekt powiązany (**mgr inż. Krzysztof Rewak** oraz **mgr inż. Kamil Piech**), definiujący wymagania bazowe i odbierający kolejne inkrementy. Na co dzień w zespole funkcję operacyjnego **Proxy Product Ownera** (utrzymanie i priorytetyzacja Product Backlogu) pełni **Przemysław Kotwica**.
+- **Scrum Master (SM):** **Przemysław Kotwica** — dba o przestrzeganie zasad Scruma, moderację ceremonii oraz usuwanie przeszkód organizacyjnych.
+- **Zespół Deweloperski (Developers):** **Artur Malinowski** (Backend / Architektura / DevOps), **Agnieszka Piotrowska** (Frontend / UI/UX / Fullstack Support) oraz **Przemysław Kotwica** (QA / Automatyzacja E2E / Analityka).
+
 #### 1. Przemysław Kotwica
-- **Rola podstawowa:** Project Manager (PM) & Scrum Master
+- **Rola podstawowa:** Project Manager (PM), Scrum Master & Proxy Product Owner
 - **Rola techniczna:** Lead QA Engineer & Tester / Analityk Systemowy
 - **Główne obowiązki:**
   - Nadzór nad realizacją harmonogramu, organizacja i moderacja ceremonii Scrum (Planning, Daily, Review, Retrospective).
@@ -74,38 +91,38 @@ graph TD
 
 ---
 
-## 3. Aktualizacja Organizacyjna: Zarządzanie Zmianą Personalną
+## 3. Aktualizacja Organizacyjna: Zarządzanie Zmianą w Zespole
 
-W toku wczesnej fazy realizacji projektu (Sprint 1) zaszła istotna, nieplanowana zmiana personalna w zespole projektowym:
-- **Stan pierwotny:** Funkcję Project Managera pełniła **Elżbieta Kmiecik**, natomiast Przemysław Kotwica odpowiadał wyłącznie za jakość i testy oprogramowania (QA/Tester).
-- **Zdarzenie kryzysowe:** Elżbieta Kmiecik podjęła decyzję o opuszczeniu zespołu i porzuceniu projektu z przyczyn osobistych/organizacyjnych.
+W toku wczesnej fazy realizacji projektu (Sprint 1) nastąpiła nieplanowana zmiana w składzie zespołu projektowego:
+- **Stan pierwotny:** Pierwotnie zespół liczył 4 osoby — funkcja Project Managera była wydzielona osobno, natomiast Przemysław Kotwica odpowiadał za jakość i testy oprogramowania (QA/Tester).
+- **Zdarzenie organizacyjne:** W trakcie Sprintu 1 pierwotny Project Manager zrezygnował z dalszego udziału w projekcie z przyczyn niezależnych od zespołu.
 - **Działania naprawcze (Change & Risk Management):**
-  1. **Przejęcie roli PM:** Zgodnie z jednomyślną decyzją pozostałych członków zespołu, wszelkie dotychczasowe obowiązki Project Managera oraz koordynację procesu wytwórczego przejął **Przemysław Kotwica**, łącząc je z dotychczasową rolą analityczno-testową.
-  2. **Reallokacja zadań technicznych:** Zadania z zakresu analityki biznesowej i dokumentacji zostały rozdzielone pomiędzy PM a Architekta. Front-end Developer (Agnieszka Piotrowska) przejęła dodatkowo część zadań związanych z szablonami powiadomień i endpointami pomocniczymi.
-  3. **Wpływ na harmonogram:** Dzięki natychmiastowej reakcji i rekonfiguracji tablicy zadań w GitHub Projects, harmonogram oddania kluczowych etapów nie doznał opóźnień. Wszystkie założenia funkcjonalne (MVP oraz funkcje zaawansowane) zostały w pełni zabezpieczone.
+  1. **Przejęcie roli PM i Scrum Mastera:** Na mocy jednomyślnej decyzji zespołu dotychczasowe obowiązki zarządcze i koordynację procesu wytwórczego przejął **Przemysław Kotwica**, łącząc je z dotychczasową rolą analityczno-testową oraz funkcją Proxy Product Ownera.
+  2. **Realokacja zadań technicznych:** Zadania z zakresu analityki biznesowej i dokumentacji zostały rozdzielone pomiędzy PM a Architekta. Frontend Developer (**Agnieszka Piotrowska**) przejęła dodatkowo część zadań związanych z szablonami powiadomień i endpointami pomocniczymi.
+  3. **Wpływ na harmonogram:** Dzięki szybkiej reakcji i rekonfiguracji tablicy zadań w GitHub Projects, harmonogram realizacji kluczowych kamieni milowych został utrzymany, a wszystkie priorytetowe założenia funkcjonalne (MVP oraz funkcje zaawansowane) zostały zabezpieczone.
 
 Poniższy diagram obrazuje reorganizację przepływu ról i kompetencji:
 
 ```mermaid
 flowchart LR
-    subgraph "Przed Zmianą (Sprint 0 / początek Sprintu 1)"
-        EK[Elżbieta Kmiecik<br/>Rola: Project Manager]
+    subgraph "Przed Zmianą (Sprint 0 / start Sprintu 1)"
+        PM_OLD["Pierwotny PM<br/><i>(4. członek zespołu)</i>"]
         PK_OLD[Przemysław Kotwica<br/>Rola: QA / Tester]
         AM_OLD[Artur Malinowski<br/>Rola: Backend / DevOps]
         AP_OLD[Agnieszka Piotrowska<br/>Rola: Frontend / UI]
     end
 
-    subgraph "Zdarzenie Kryzysowe"
-        LEAVE{"Odejście z zespołu<br/>(E. Kmiecik)"}
+    subgraph "Zmiana Organizacyjna"
+        LEAVE{"Rezygnacja z udziału<br/>w projekcie (Sprint 1)"}
     end
 
     subgraph "Po Zmianie (Stan Docelowy - Sprinty 1-5)"
-        PK_NEW["<b>Przemysław Kotwica</b><br/>Project Manager & QA Lead<br/><i>(Przejęcie 100% obowiązków PM)</i>"]
+        PK_NEW["<b>Przemysław Kotwica</b><br/>PM / Scrum Master / Proxy PO & QA Lead<br/><i>(Przejęcie obowiązków zarządczych)</i>"]
         AM_NEW["<b>Artur Malinowski</b><br/>Backend & DevOps Lead"]
         AP_NEW["<b>Agnieszka Piotrowska</b><br/>Frontend Lead & Fullstack Support"]
     end
 
-    EK --> LEAVE
+    PM_OLD --> LEAVE
     PK_OLD --> PK_NEW
     LEAVE -.->|Przejęcie roli PM| PK_NEW
     AM_OLD --> AM_NEW
@@ -122,22 +139,23 @@ Macierz RACI określa podział ról w projekcie według czterech poziomów zaang
 - **C (Consulted):** Osoba, z którą konsultowane są decyzje merytoryczne (doradca).
 - **I (Informed):** Osoba informowana o postępach i wynikach prac.
 
-| Obszar / Zadanie projektowe | Przemysław Kotwica (PM / QA) | Artur Malinowski (Backend / DevOps) | Agnieszka Piotrowska (Frontend / Dev) | *Elżbieta Kmiecik (archiwalna)* |
+| Obszar / Zadanie projektowe | Przemysław Kotwica (PM / SM / QA) | Artur Malinowski (Backend / DevOps) | Agnieszka Piotrowska (Frontend / Dev) | Product Owner (Prowadzący) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Zarządzanie projektem i ceremonie Scrum** | **A / R** | C | C | *Wyłączona (dawniej A)* |
-| **Prowadzenie dokumentacji zarządczej i WBS** | **A / R** | C | C | *Wyłączona (dawniej R)* |
-| **Zarządzanie rejestrem ryzyka i ADR** | **A** | **R** | C | *Wyłączona* |
-| **Architektura systemu i model danych PostgreSQL** | C | **A / R** | C | *Wyłączona* |
-| **Konfiguracja środowiska Docker i CI/CD** | I | **A / R** | I | *Wyłączona* |
-| **Konfiguracja serwera Keycloak i integracja OIDC** | C | **A / R** | C | *Wyłączona* |
-| **Implementacja REST API i mechanizmów blokad** | I | **A / R** | C | *Wyłączona* |
-| **Projekt makiet UI/UX w Figma** | C | I | **A / R** | *Wyłączona* |
-| **Implementacja aplikacji klienckiej React SPA** | I | C | **A / R** | *Wyłączona* |
-| **Integracja kalendarza (FullCalendar) i formularzy** | I | C | **A / R** | *Wyłączona* |
-| **Projekt i wykonanie testów jednostkowych/integracyjnych** | C | **A / R** | R | *Wyłączona* |
-| **Projekt i wykonanie testów E2E / współbieżności** | **A / R** | C | C | *Wyłączona* |
-| **Testy akceptacyjne (UAT) i odbiór wymagań** | **A / R** | I | I | *Wyłączona* |
-| **Przygotowanie instrukcji wdrożeniowej (Onboarding)** | **A** | **R** | C | *Wyłączona* |
+| **Zarządzanie projektem i ceremonie Scrum** | **A / R** | C | C | I |
+| **Zarządzanie Product Backlogiem i odbiór wymagań** | **R** | C | C | **A** |
+| **Prowadzenie dokumentacji zarządczej i WBS** | **A / R** | C | C | I |
+| **Zarządzanie rejestrem ryzyka i ADR** | **A** | **R** | C | I |
+| **Architektura systemu i model danych PostgreSQL** | C | **A / R** | C | I |
+| **Konfiguracja środowiska Docker i CI/CD** | I | **A / R** | I | I |
+| **Konfiguracja serwera Keycloak i integracja OIDC** | C | **A / R** | C | I |
+| **Implementacja REST API i mechanizmów blokad** | I | **A / R** | C | I |
+| **Projekt makiet UI/UX w Figma** | C | I | **A / R** | C |
+| **Implementacja aplikacji klienckiej React SPA** | I | C | **A / R** | I |
+| **Integracja kalendarza (FullCalendar) i formularzy** | I | C | **A / R** | I |
+| **Projekt i wykonanie testów jednostkowych/integracyjnych** | C | **A / R** | R | I |
+| **Projekt i wykonanie testów E2E / współbieżności** | **A / R** | C | C | I |
+| **Testy akceptacyjne (UAT) i prezentacja demo** | **R** | R | R | **A** |
+| **Przygotowanie instrukcji wdrożeniowej (Onboarding)** | **A** | **R** | C | I |
 
 ---
 

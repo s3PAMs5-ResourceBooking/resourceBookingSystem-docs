@@ -1,3 +1,9 @@
+---
+label: 09. Uruchomienie i onboarding
+icon: rocket
+order: 10
+---
+
 # 09. Instrukcja Uruchomienia i Developer Onboarding Guide
 
 > **Wymaganie zaliczeniowe:** G — Instrukcje uruchomieniowe w środowisku deweloperskim. Kompleksowy poradnik onboardingowy dla nowego programisty dołączającego do zespołu deweloperskiego.
@@ -6,7 +12,7 @@
 
 ## 1. Wstęp i Cele Poradnika
 
-Niniejszy dokument stanowi kompletny przewodnik wdrożeniowy (*Developer Onboarding Guide*) dla programistów, testerów i analityków rozpoczynających pracę z projektem **Resource Booking System**. Postępując zgodnie z poniższymi krokami, nowy członek zespołu jest w stanie postawić w pełni funkcjonalne, lokalne środowisko deweloperskie w czasie poniżej 15 minut.
+Niniejszy dokument stanowi kompletny przewodnik wdrożeniowy (*Developer Onboarding Guide*) dla programistów, testerów i analityków rozpoczynających pracę z projektem **Resource Booking System**. Postępując zgodnie z poniższymi krokami, nowy członek zespołu jest w stanie postawić lokalne środowisko deweloperskie w czasie poniżej 15 minut.
 
 ---
 
@@ -16,10 +22,11 @@ Przed przystąpieniem do instalacji upewnij się, że Twoja stacja robocza speł
 
 ### 2.1. Oprogramowanie Systemowe
 - **System operacyjny:** Linux (Ubuntu 22.04+ / Fedora 39+), macOS (Sonoma/Sequoia) lub Windows 11 z aktywnym podsystemem **WSL2** (Ubuntu).
-- **Docker Engine & Docker Compose v2:** Docker Desktop min. 4.25+ lub natywny Docker Engine min. 26.0+ z wtyczką `docker-compose-plugin`.
+- **Docker Engine & Docker Compose v2:** Docker Desktop min. 4.25+ lub natywny Docker Engine min. 26.0+ z wtyczką `docker-compose-plugin` (min. 4 GB RAM przydzielone dla Dockera).
 - **Java Development Kit (JDK):** **Java 21 (LTS)** (zalecana dystrybucja Eclipse Temurin lub Amazon Corretto).
-- **Node.js & npm:** Node.js v20.x (LTS) lub v22.x oraz npm min. 10.x.
+- **Node.js & npm:** Node.js v20.x (LTS) lub v22.x oraz npm min. 10.x (dla aplikacji Frontend oraz testów Playwright).
 - **Git:** Wersja 2.40+.
+- *(Opcjonalnie, dla lokalnego podglądu dokumentacji)* **.NET SDK 8.x+** i globalne narzędzie `retypeapp`.
 
 ---
 
@@ -44,21 +51,22 @@ resourceBookingSystem/
 ├── resourceBookingSystem-BE/      # Backend Spring Boot & konfiguracja Docker Compose
 ├── resourceBookingSystem-FE/      # Frontend React 18 SPA + Vite
 ├── resourceBookingSystem-tests/   # Testy E2E Playwright (TypeScript)
-└── resourceBookingSystem-docs/    # Niniejsza dokumentacja techniczna i zarządcza
+└── resourceBookingSystem-docs/    # Niniejsza dokumentacja techniczna i zarządcza (Retype)
 ```
 
 ---
 
 ## 4. Konfiguracja Środowiska i Zmiennych (.env)
 
-W głównym katalogu backendu (`resourceBookingSystem-BE`) przygotowano wzorcowy plik konfiguracyjny `.env.example`. Skopiuj go jako `.env`:
+### 4.1. Konfiguracja Backendu (`resourceBookingSystem-BE/.env`)
+W głównym katalogu backendu skopiuj wzorcowy plik `.env.example` jako `.env`:
 
 ```bash
 cd resourceBookingSystem-BE
 cp .env.example .env
 ```
 
-Zawartość pliku `.env` dla środowiska lokalnego:
+Przykładowa zawartość pliku `.env` dla środowiska lokalnego *(wartości zweryfikuj ze wzorcem `.env.example` w repozytorium BE)*:
 ```ini
 # Baza Danych PostgreSQL
 POSTGRES_DB=reservations
@@ -70,9 +78,15 @@ POSTGRES_PORT=5432
 KEYCLOAK_ADMIN=admin
 KEYCLOAK_ADMIN_PASSWORD=admin
 KEYCLOAK_PORT=8180
-KEYCLOAK_REALM=resource-booking
-KEYCLOAK_CLIENT_ID=resource-booking-be
+KEYCLOAK_REALM=reservations
+KEYCLOAK_CLIENT_ID=reservation-backend
 KEYCLOAK_CLIENT_SECRET=super-secret-backend-client-secret
+
+# Dostawcy zewnętrzni OAuth 2.0 (opcjonalne w lokalnym dev — nie commitować sekretów!)
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+GITHUB_CLIENT_ID=your-github-client-id
+GITHUB_CLIENT_SECRET=your-github-client-secret
 
 # Konfiguracja Poczty (Mailpit Dev SMTP)
 MAIL_HOST=localhost
@@ -85,6 +99,15 @@ SERVER_PORT=8080
 SPRING_PROFILES_ACTIVE=dev
 ```
 
+### 4.2. Konfiguracja Frontendu (`resourceBookingSystem-FE/.env`)
+W katalogu frontendu utwórz plik `.env` na podstawie `.env.example`:
+```ini
+VITE_API_BASE_URL=http://localhost:8080/api
+VITE_OIDC_AUTHORITY=http://localhost:8180/realms/reservations
+VITE_OIDC_CLIENT_ID=reservation-frontend
+VITE_OIDC_REDIRECT_URI=http://localhost:5173/auth/callback
+```
+
 ---
 
 ## 5. Uruchomienie Ekosystemu Kontenerowego (Docker Compose)
@@ -92,11 +115,11 @@ SPRING_PROFILES_ACTIVE=dev
 Wszystkie usługi infrastrukturalne uruchamiane są za pomocą jednego polecenia z katalogu `resourceBookingSystem-BE`:
 
 ```bash
-# Uruchomienie baz danych, serwera tożsamości i serwera pocztowego w tle
+# Uruchomienie bazy danych, serwera tożsamości i serwera pocztowego w tle
 docker compose up -d
 ```
 
-Poczekaj ok. 30–45 sekund na pełną inicjalizację serwera Keycloak. Status kontenerów możesz zweryfikować poleceniem:
+Poczekaj ok. 30–45 sekund na pełną inicjalizację serwera Keycloak. Status kontenerów zweryfikuj poleceniem:
 ```bash
 docker compose ps
 ```
@@ -107,7 +130,7 @@ Powinieneś zobaczyć działające kontenery:
 - `rbs-mailpit` (Mailpit SMTP & Web) — port `1025` (SMTP), `8025` (Web UI)
 
 ### 5.1. Domyślne Dane i Konta Testowe (Seed Data)
-Podczas startu kontenerów, Keycloak automatycznie importuje przygotowany plik `keycloak/realm-export.json`. W systemie predefiniowane są gotowe konta testowe:
+Podczas startu kontenerów, Keycloak automatycznie importuje plik `keycloak/realm-export.json` (`--import-realm`). W systemie predefiniowane są gotowe konta testowe:
 
 | Login (E-mail) | Hasło | Przypisana Rola | Przeznaczenie |
 | :--- | :--- | :---: | :--- |
@@ -127,11 +150,10 @@ Backend uruchamia się przy użyciu wbudowanego wrappera Maven (`mvnw`):
 ```
 
 Podczas startu aplikacji:
-1. **Flyway** automatycznie wykryje bazę PostgreSQL i zaaplikuje wszystkie migracje schematu (`V1__init.sql` do `V10__seed_data.sql`).
-2. Rozszerzenie `btree_gist` zostanie aktywowane w bazie.
-3. Klient OpenAPI wygeneruje specyfikację dostępną pod adresem Swagger UI.
-4. Po pomyślnym starcie konsola wyświetli komunikat:  
-   `Started ReservationsApplication in X.XXX seconds (process running for Y.YYY)`.
+1. **Flyway** automatycznie wykryje bazę PostgreSQL i zaaplikuje wszystkie migracje schematu (`V1__init.sql` do migracji seed).
+2. Rozszerzenie `btree_gist` oraz więzy `EXCLUDE USING gist` zostaną aktywowane w bazie.
+3. `springdoc-openapi` udostępni specyfikację API oraz interfejs Swagger UI.
+4. Po pomyślnym starcie konsola wyświetli komunikat o uruchomieniu kontekstu Spring Boot na porcie `8080`.
 
 ---
 
@@ -149,8 +171,7 @@ npm install
 npm run dev
 ```
 
-Aplikacja kliencka wystartuje pod adresem:  
-`http://localhost:5173`
+Aplikacja kliencka wystartuje pod adresem: `http://localhost:5173`.
 
 ---
 
@@ -159,9 +180,9 @@ Aplikacja kliencka wystartuje pod adresem:
 | Nazwa Usługi / Modułu | Adres URL | Domyślne Dane Logowania | Opis |
 | :--- | :--- | :--- | :--- |
 | **Aplikacja Kliencka (Frontend)** | `http://localhost:5173` | Dowolne z tabeli kont | Interfejs użytkownika z kalendarzem i wyszukiwarką |
-| **Swagger UI (Dokumentacja API)** | `http://localhost:8080/swagger-ui.html` | Logowanie przez Keycloak | Interaktywna konsola testowa wszystkich endpointów REST |
+| **Swagger UI (Dokumentacja API)** | `http://localhost:8080/swagger-ui.html` | Logowanie przez Keycloak (`swagger-ui`) | Interaktywna konsola testowa wszystkich endpointów REST |
 | **OpenAPI 3 JSON Spec** | `http://localhost:8080/v3/api-docs` | Brak | Surowy plik JSON kontraktu OpenAPI |
-| **Konsola Admina Keycloak** | `http://localhost:8180` | `admin` / `admin` | Administracja realmem, użytkownikami i sesjami OIDC |
+| **Konsola Admina Keycloak** | `http://localhost:8180` | `admin` / `admin` | Administracja realmem `reservations`, użytkownikami i sesjami OIDC |
 | **Web UI Mailpit (Podgląd E-maili)** | `http://localhost:8025` | Brak | Przeglądarka wiadomości e-mail wysyłanych przez aplikację |
 | **Spring Boot Actuator Health** | `http://localhost:8080/actuator/health` | Brak | Status działania aplikacji i połączenia z bazą danych |
 
@@ -170,24 +191,24 @@ Aplikacja kliencka wystartuje pod adresem:
 ## 9. Procedura Uruchamiania Testów Automatycznych
 
 ### 9.1. Testy Jednostkowe i Integracyjne Backendu (Testcontainers)
-Backend posiada kompleksowy zestaw testów uruchamiający rzeczywistą bazę PostgreSQL w tymczasowym kontenerze Docker:
+Backend posiada zestaw testów uruchamiający rzeczywistą bazę PostgreSQL w tymczasowym kontenerze Docker:
 
 ```bash
 cd resourceBookingSystem-BE
 
-# Uruchomienie wszystkich testów
+# Uruchomienie testów jednostkowych
 ./mvnw test
 
-# Pełna weryfikacja z testami integracyjnymi
+# Pełna weryfikacja wraz z testami integracyjnymi (wymagany działający Docker)
 ./mvnw verify
 ```
 
 ### 9.2. Test Współbieżności (Weryfikacja Braku Kolizji)
-Kluczowy test projektu weryfikujący odporność na wyścig 20 równoległych wątków znajduje się w klasie `ReservationConcurrencyIntegrationTest`:
+Kluczowy test projektu weryfikujący odporność na wyścig 20 równoległych wątków:
 ```bash
 ./mvnw test -Dtest=ReservationConcurrencyIntegrationTest
 ```
-*Oczekiwany rezultat:* `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` (dokładnie 1 rezerwacja zapisana w bazie, 19 odrzuconych kodem 409).
+*Oczekiwany rezultat:* `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` (dokładnie 1 rezerwacja zapisana w bazie, 19 odrzuconych kodem `409 Conflict`).
 
 ### 9.3. Testy Automatyczne E2E (Playwright)
 Aby uruchomić testy przeglądarkowe weryfikujące pełne scenariusze użytkownika:
@@ -208,20 +229,39 @@ npx playwright show-report
 
 ---
 
-## 10. Rozwiązywanie Typowych Problemów (Troubleshooting FAQ)
+## 10. Uruchamianie i Budowanie Dokumentacji (Retype)
+
+Dokumentacja projektowa w repozytorium `resourceBookingSystem-docs` budowana jest jako statyczna strona przy użyciu generatora **Retype** i automatycznie publikowana na GitHub Pages przy każdym pushu na gałąź `main`.
+
+```bash
+cd ../resourceBookingSystem-docs
+
+# Jednorazowa instalacja narzędzia Retype
+dotnet tool install --global retypeapp
+
+# Podgląd dokumentacji na żywo (domyślnie http://localhost:5000)
+retype watch
+
+# Zbudowanie statycznej paczki produkcyjnej do katalogu .retype/
+retype build
+```
+
+---
+
+## 11. Rozwiązywanie Typowych Problemów (Troubleshooting FAQ)
 
 ### Problem 1: Port `5432` jest zajęty przez lokalną instancję PostgreSQL
 - **Objaw:** Błąd Dockera: `Bind for 0.0.0.0:5432 failed: port is already allocated`.
-- **Rozwiązanie:** Zatrzymaj lokalną usługę systemową PostgreSQL (`sudo systemctl stop postgresql`) lub zmień mapowanie portu w `docker-compose.yml` (np. `"5433:5432"`) i zaktualizuj wpis `spring.datasource.url` w `application-dev.yml`.
+- **Rozwiązanie:** Zatrzymaj lokalną usługę systemową PostgreSQL lub zmień mapowanie portu w `.env` (`POSTGRES_PORT=5433`) i zaktualizuj URL bazy w profilu `dev`.
 
 ### Problem 2: Kontener Keycloak nie startuje lub przekracza limit czasu
 - **Objaw:** Keycloak restartuje się w pętli.
-- **Rozwiązanie:** Keycloak 26 wymaga minimum 1.5 GB wolnej pamięci RAM. Upewnij się, że silnik Dockera ma przydzielone co najmniej 4 GB RAM w ustawieniach *Docker Desktop -> Resources*.
+- **Rozwiązanie:** Keycloak 26 wymaga minimum 1.5 GB wolnej pamięci RAM. Upewnij się, że silnik Dockera ma przydzielone co najmniej 4 GB RAM w ustawieniach *Docker Desktop → Resources*.
 
 ### Problem 3: Błąd CORS w konsoli przeglądarki podczas wywołań z React SPA
 - **Objaw:** `Access to fetch at 'http://localhost:8080/api/...' has been blocked by CORS policy`.
-- **Rozwiązanie:** Sprawdź profil Spring Boot. Profil `dev` posiada domyślnie aktywną klasę `CorsConfig` zezwalającą na żądania z `http://localhost:5173`. Upewnij się, że aplikacja wystartowała z flagą `-Dspring.profiles.active=dev`.
+- **Rozwiązanie:** Sprawdź aktywny profil Spring Boot. Profil `dev` zezwala na żądania z `http://localhost:5173`. Upewnij się, że aplikacja wystartowała z `SPRING_PROFILES_ACTIVE=dev`.
 
-### Problem 4: Błąd 401 Unauthorized w Swagger UI
-- **Objaw:** Po wywołaniu chronionego endpointu Swagger zwraca kod 401.
+### Problem 4: Błąd `401 Unauthorized` w Swagger UI
+- **Objaw:** Po wywołaniu chronionego endpointu Swagger zwraca kod `401`.
 - **Rozwiązanie:** W prawym górnym rogu Swagger UI kliknij przycisk **Authorize**, wybierz klienta `swagger-ui` i zaloguj się w oknie dialogowym Keycloak kontem `admin@example.com` lub `jan.kowalski@example.com`.
